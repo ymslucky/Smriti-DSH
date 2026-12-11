@@ -114,6 +114,7 @@ export function apply(ctx: CordisContextLike, rawConfig?: unknown): void {
     recallTimeoutMs: config.recallTimeoutMs,
     captureTimeoutMs: config.captureTimeoutMs,
     exposeMcp: config.exposeMcp ?? true,
+    mcpToolTimeoutMs: config.mcpToolTimeoutMs,
   }
 
   if (config.gatewayUrl.length === 0) {
@@ -193,8 +194,20 @@ export function apply(ctx: CordisContextLike, rawConfig?: unknown): void {
   if (telemetry.state.capabilities.mcpManager !== true) {
     telemetry.log('warn', 'mcp', 'mcpManager 不可用，跳过 MCP 注册')
   } else {
-    void registerMcp(ctx, config, (ref) => client.resolveCredential(ref)).then(() => {
-      telemetry.log('info', 'mcp', 'MCP 注册完成', { serverName: config.mcpServerName })
+    void registerMcp(ctx, config, (ref) => client.resolveCredential(ref)).then((disposer) => {
+      if (disposer === undefined) {
+        // registerMcp 已记录跳过原因（exposeMcp=false / gatewayUrl 为空 / 同名冲突等），这里不再宣称"完成"。
+        telemetry.log('info', 'mcp', 'MCP 未注册（详见上一条原因）', {
+          serverName: config.mcpServerName,
+          exposeMcp: config.exposeMcp,
+        })
+        return
+      }
+      telemetry.log('info', 'mcp', 'MCP 注册完成', {
+        serverName: config.mcpServerName,
+        url: `${config.gatewayUrl}/mcp`,
+        toolCallTimeoutMs: config.mcpToolTimeoutMs,
+      })
     }).catch((error: unknown) => {
       telemetry.log('warn', 'mcp', `MCP 注册过程异常：${error instanceof Error ? error.message : String(error)}`)
     })

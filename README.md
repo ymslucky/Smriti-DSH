@@ -74,7 +74,8 @@ npx -p @deepseek-ai/dsh dsh plugin --profile <profile> add <本仓库绝对路�
 | `accessClientId` | 空 | Access service token 的 client id；配置后优先于 credentials/env |
 | `accessClientSecret` | 空 | Access service token 的 client secret |
 | `proxyUrl` | 空 | 可选 HTTP 代理（如 `http://127.0.0.1:7890`）；Node fetch 不会自动使用系统代理 |
-| `exposeMcp` | `true` | 是否再注册一份 `memory_*` MCP；已有同名 MCP 服务器时设为 `false` |
+| `exposeMcp` | `true` | 是否再注册一份 `memory_*` MCP；已有同名 MCP 服务器（如 `@local/smriti-mcp`）时设为 `false`，工具由那台服务器提供 |
+| `mcpToolTimeoutMs` | `120000` | 插件自己注册 MCP 时的工具调用超时（毫秒，1s–10min）。本机到网关的 MCP 首字节实测 7–9s，不建议低于 60000 |
 
 `gatewayUrl` 显式留空会让插件告警并停用，不会静默打到占位域名。
 

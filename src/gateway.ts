@@ -43,7 +43,10 @@ export const RECALL_TIMEOUT_MS = 8000
 /** 回合结束后的捕获不能阻塞回合：后台请求默认 10s。 */
 export const CAPTURE_TIMEOUT_MS = 10000
 
-/** MCP 工具调用超时（与 mcpManager 注册的 `toolCallTimeoutMs` 对齐）。 */
+/**
+ * 插件内部 MCP JSON-RPC 调用（`memory_upsert` / `memory_forget` 等）的默认超时。
+ * 插件注册 mcpManager 服务器时的工具超时另由配置项 `mcpToolTimeoutMs` 决定（默认 120s）。
+ */
 export const MCP_TIMEOUT_MS = 15000
 
 /** `memory_upsert`：显式保存一条偏好。 */

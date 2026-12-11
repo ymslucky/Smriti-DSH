@@ -6,5 +6,8 @@
         mcpServerName: smriti
         autoRecall: true
         autoCapture: true
-        # memory_* 工具已由 profile 里的 @local/smriti-mcp 提供，避免同名 MCP 重复注册。
+        # memory_* 工具优先由 profile 里的 @local/smriti-mcp 配置型 bundle 提供
+        # （120s 工具超时 + 自动重连），因此这里关掉插件自身的 MCP 注册，避免同名重复。
+        # 如果 profile 没有装那个 bundle，把 exposeMcp 改成 true 即可由插件提供工具，
+        # 并用 mcpToolTimeoutMs 调整超时（默认 120000）。
         exposeMcp: false

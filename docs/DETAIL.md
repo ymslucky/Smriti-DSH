@@ -75,7 +75,7 @@ ctx.get('mcpManager').register(config.mcpServerName, {
   transport: 'streamable-http',
   url: `${config.gatewayUrl}/mcp`,
   headers: { 'CF-Access-Client-Id': …, 'CF-Access-Client-Secret': … },
-  toolCallTimeoutMs: 15000,
+  toolCallTimeoutMs: config.mcpToolTimeoutMs,
 })
 ```
 
@@ -89,6 +89,8 @@ ctx.get('mcpManager').register(config.mcpServerName, {
   `failed/load` 状态出现——这是有诊断信息的失败，不会连带影响网关 REST 功能。
 - **exposeMcp**：默认 `true`；profile 里已有同名 MCP 服务器（如 `@local/smriti-mcp`）时
   设为 `false`，避免重复注册同名服务器，`memory_*` 工具仍由已有服务器提供。
+  插件自身注册时用 `mcpToolTimeoutMs`（默认 120000）控制工具调用超时——本机到网关的
+  MCP 首字节实测 7–9 秒，早期硬编码的 15 秒容易误判超时。
 - **失败语义**：`register` 抛错（同名服务器已被配置、entry 非法、manager 已销毁）
   只 `logger.warn`，不影响其余功能。
 
@@ -132,8 +134,9 @@ ctx.get('mcpManager').register(config.mcpServerName, {
    它**不会**阻止网关写入低置信候选。
 4. **超时预算**：召回在 `pre-step` 关键路径上，默认 8s（实测本机到网关的 AI Search
    首字节约 5s，原 2s 会稳定超时）；自动捕获默认 10s（后台 fire-and-forget）；
-   普通 REST 8s；MCP 工具调用 15s（与注册的 `toolCallTimeoutMs` 一致）。
-   两项都可通过 `recallTimeoutMs` / `captureTimeoutMs` 调整。走 HTTP 代理时
+   普通 REST 8s；MCP 工具调用默认 120s（`mcpToolTimeoutMs`，1s–10min 可调；
+   本机到网关的 MCP 首字节实测 7–9s，早期硬编码 15s 容易误判超时）。
+   召回与捕获分别可通过 `recallTimeoutMs` / `captureTimeoutMs` 调整。走 HTTP 代理时
    AI Search 首字节可能到 10s 以上，profile 里把 `recallTimeoutMs` 调到 15000。
 5. **代理**：Node/Electron 的 `fetch` 不自动读系统代理；配置 `proxyUrl` 后通过
    `undici` 的 `ProxyAgent` 作为 dispatcher，适用于只能经本地代理访问网关的网络。

@@ -42,6 +42,11 @@ export interface PluginConfig {
   proxyUrl?: string
   /** 是否用 mcpManager 再注册一份 memory_* 工具；已有同名 MCP 服务器时设为 false。 */
   exposeMcp?: boolean
+  /**
+   * 插件注册 MCP 时的工具调用超时（毫秒），默认 120000。
+   * 本机到网关的 MCP 首字节实测 7–9 秒，旧常量 15 秒过于激进。
+   */
+  mcpToolTimeoutMs: number
 }
 
 /* ------------------------------------------------------------------ *

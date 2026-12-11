@@ -5,7 +5,7 @@
  * 插件卸载时 registration disposer 会自动撤下工具，因此这里不需要额外清理。
  */
 
-import { CLIENT_ID_REF, CLIENT_SECRET_REF, MCP_TIMEOUT_MS } from './gateway.js'
+import { CLIENT_ID_REF, CLIENT_SECRET_REF } from './gateway.js'
 import type {
   CordisContextLike,
   Disposer,
@@ -74,7 +74,7 @@ export async function registerMcp(
     transport: 'streamable-http',
     url: `${config.gatewayUrl}/mcp`,
     headers,
-    toolCallTimeoutMs: MCP_TIMEOUT_MS,
+    toolCallTimeoutMs: config.mcpToolTimeoutMs,
   }
 
   try {

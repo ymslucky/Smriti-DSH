@@ -28,6 +28,9 @@ export const DEFAULT_CAPTURE_MIN_CONFIDENCE = 0.7
 /** 召回/提取的粗算字符 token 比。 */
 export const CHARS_PER_TOKEN = 4
 
+/** 插件注册 MCP 时的工具调用超时默认值（毫秒）：网关首字节实测 7–9s，留足余量。 */
+export const DEFAULT_MCP_TOOL_TIMEOUT_MS = 120000
+
 /** 默认配置。 */
 export const DEFAULT_CONFIG: PluginConfig = {
   gatewayUrl: DEFAULT_GATEWAY_URL,
@@ -45,6 +48,7 @@ export const DEFAULT_CONFIG: PluginConfig = {
   accessClientSecret: '',
   proxyUrl: '',
   exposeMcp: true,
+  mcpToolTimeoutMs: DEFAULT_MCP_TOOL_TIMEOUT_MS,
 }
 
 /** 召回注入允许的最大字符数（`recallMaxTokens × 4`）。 */
@@ -114,5 +118,11 @@ export function resolveConfig(raw: unknown): PluginConfig {
     accessClientSecret: asString(source.accessClientSecret, ''),
     proxyUrl: asString(source.proxyUrl, ''),
     exposeMcp: asBoolean(source.exposeMcp, true),
+    mcpToolTimeoutMs: asInteger(
+      source.mcpToolTimeoutMs,
+      DEFAULT_CONFIG.mcpToolTimeoutMs,
+      1000,
+      600000,
+    ),
   }
 }
