@@ -42,6 +42,10 @@ const MIN_TEXT_LENGTH = 6
 /** 单次捕获提交给网关的文本上限。 */
 const MAX_CAPTURE_CHARS = 4000
 
+/** 超过这个长度/行数视为粘贴文档，不自动捕获，避免把文档片段写成偏好。 */
+const MAX_CAPTURE_TEXT_CHARS = 1200
+const MAX_CAPTURE_LINES = 8
+
 /** 去重集合上限。 */
 const MAX_SEEN_DIGESTS = 256
 
@@ -279,6 +283,22 @@ export function installCapture(
     }
     const text = record.text.trim()
     const textPreview = truncateText(text, 200)
+    const lineCount = text.split(/\r?\n/).length
+    if (text.length > MAX_CAPTURE_TEXT_CHARS || lineCount > MAX_CAPTURE_LINES) {
+      telemetry.recordCapture({
+        at: new Date().toISOString(),
+        turn: payload.turn,
+        text: textPreview,
+        matched: false,
+        reason: '文本过长或多行，疑似文档，跳过自动捕获',
+      })
+      telemetry.log('info', 'capture', '文本过长或多行，疑似文档，跳过自动捕获', {
+        turn: payload.turn,
+        chars: text.length,
+        lines: lineCount,
+      })
+      return
+    }
     const matched = config.captureMode === 'always' || looksLikePreference(text)
     if (!matched) {
       telemetry.recordCapture({

@@ -51,6 +51,47 @@ function json(value: unknown): Response {
   })
 }
 
+/** 注册 Client 半用的两条只读路由；只暴露上下文、状态和日志。 */
+function registerWebRoutes(
+  ctx: CordisContextLike,
+  server: WebServerLike,
+  runtime: RecallRuntime,
+  telemetry: Telemetry,
+): void {
+  const disposeContext = server.register({
+    kind: 'exact',
+    path: '/plugins/smriti/context',
+    resource: async (request, peer) => {
+      const denied = guard(request, peer)
+      if (denied !== undefined) return denied
+      const sessionId = new URL(request.url).searchParams.get('session') ?? ''
+      const context = sessionId.length === 0 ? undefined : runtime.lastContext(sessionId)
+      return json({ session: sessionId, context: context ?? null })
+    },
+  })
+  if (typeof ctx.effect === 'function') ctx.effect(() => disposeContext)
+
+  const disposeStatus = server.register({
+    kind: 'exact',
+    path: '/plugins/smriti/status',
+    resource: async (request, peer) => {
+      const denied = guard(request, peer)
+      if (denied !== undefined) return denied
+      const url = new URL(request.url)
+      const since = Number.parseInt(url.searchParams.get('since') ?? '0', 10)
+      const limit = Number.parseInt(url.searchParams.get('limit') ?? '200', 10)
+      return json(telemetry.snapshot(
+        Number.isFinite(since) && since > 0 ? since : 0,
+        Number.isFinite(limit) && limit > 0 ? limit : 200,
+      ))
+    },
+  })
+  if (typeof ctx.effect === 'function') ctx.effect(() => disposeStatus)
+  telemetry.log('info', 'plugin', '只读路由已注册', {
+    routes: ['/plugins/smriti/context', '/plugins/smriti/status'],
+  })
+}
+
 /**
  * 插件入口。
  * @param ctx - Host 插件上下文（由 dsh 注入）。
@@ -133,35 +174,20 @@ export function apply(ctx: CordisContextLike, rawConfig?: unknown): void {
 
   // Client 半：上下文 + 状态/日志。只暴露这两类数据，不暴露凭据。
   if (server !== undefined) {
-    const disposeContext = server.register({
-      kind: 'exact',
-      path: '/plugins/smriti/context',
-      resource: async (request, peer) => {
-        const denied = guard(request, peer)
-        if (denied !== undefined) return denied
-        const sessionId = new URL(request.url).searchParams.get('session') ?? ''
-        const context = sessionId.length === 0 ? undefined : runtime.lastContext(sessionId)
-        return json({ session: sessionId, context: context ?? null })
-      },
+    registerWebRoutes(ctx, server, runtime, telemetry)
+  } else if (typeof ctx.inject === 'function') {
+    telemetry.log('info', 'plugin', 'webServer 尚未就绪，等待注入后注册路由')
+    ctx.inject(['webServer'], (scoped) => {
+      const injected = scoped.get('webServer') as WebServerLike | undefined
+      if (injected === undefined) {
+        telemetry.log('warn', 'plugin', 'webServer 注入后仍不可用，路由未注册')
+        return
+      }
+      telemetry.state.capabilities.webServer = true
+      registerWebRoutes(scoped, injected, runtime, telemetry)
     })
-    if (typeof ctx.effect === 'function') ctx.effect(() => disposeContext)
-
-    const disposeStatus = server.register({
-      kind: 'exact',
-      path: '/plugins/smriti/status',
-      resource: async (request, peer) => {
-        const denied = guard(request, peer)
-        if (denied !== undefined) return denied
-        const url = new URL(request.url)
-        const since = Number.parseInt(url.searchParams.get('since') ?? '0', 10)
-        const limit = Number.parseInt(url.searchParams.get('limit') ?? '200', 10)
-        return json(telemetry.snapshot(
-          Number.isFinite(since) && since > 0 ? since : 0,
-          Number.isFinite(limit) && limit > 0 ? limit : 200,
-        ))
-      },
-    })
-    if (typeof ctx.effect === 'function') ctx.effect(() => disposeStatus)
+  } else {
+    telemetry.log('warn', 'plugin', 'webServer 不可用且不支持 inject，路由未注册')
   }
 
   if (telemetry.state.capabilities.mcpManager !== true) {

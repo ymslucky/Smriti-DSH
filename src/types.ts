@@ -242,6 +242,8 @@ export interface CordisContextLike {
   get(name: string): unknown
   /** Cordis effect：注册清理函数，插件卸载时执行。 */
   effect?(dispose: () => void): Disposer
+  /** Cordis 注入：等依赖服务可用后执行回调。 */
+  inject?(deps: readonly string[], callback: (ctx: CordisContextLike) => void): Disposer
   readonly logger: LoggerLike
 }
 

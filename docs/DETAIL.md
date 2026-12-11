@@ -165,7 +165,8 @@ ctx.get('mcpManager').register(config.mcpServerName, {
 - 中文：`习惯`、`以后都`、`统一`、`不要再`
 - 英文（忽略大小写）：`prefer`（含 prefers/preferred/preference）、`always`、`never`、`by default`
 
-另外：文本短于 6 字符直接跳过；提交给网关的文本截断到 4000 字符；
+另外：文本短于 6 字符直接跳过；超过 1200 字符或 8 行视为粘贴文档，跳过自动捕获
+（避免把文档片段写成偏好）；提交给网关的文本截断到 4000 字符；
 同一条文本用 sha1 前 16 位去重（保留最近 256 条），避免重复捕获。
 
 ## 6. 文件清单
@@ -190,6 +191,7 @@ client.js         Client 半：标题栏「记忆」按钮 + 上下文/日志浮
 - 数据来自 Host 的只读路由：`GET /plugins/smriti/context?session=…` 返回 `{session, context}`；
   `GET /plugins/smriti/status?since=…&limit=…` 返回 `{state, logs, lastSeq}`。
   两条路由 `cache-control: no-store`，只允许同源/无 Sec-Fetch-Site 的请求，非 owner peer 返回 403，不返回 Access token 或其他凭据。
+- `apply` 时 `webServer` 可能尚未挂载；此时用 `ctx.inject(['webServer'], …)` 等服务可用后再注册路由，否则会出现插件 active 但 `/plugins/smriti/*` 全 404 的情况。
 - 客户端模块图在页面加载时注入，所以首次安装或更新 `client.js` 后要刷新 Web GUI；`pnpm run dev:web` 同时运行时才走 HMR。
 
 ## 8. 可观测性
